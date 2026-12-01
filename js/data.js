@@ -5,6 +5,17 @@
    La app (js/app.js + css/app.css) no necesita tocarse.
    ============================================================================= */
 window.MILENIO_SPECIAL = {
+  /* ---------- RITMO Y MOVIMIENTO (todo configurable aquí) ---------- */
+  config: {
+    slideMs: 7800,          // cuánto dura cada foto/diapositiva (ms). 7–8 s = pausado, legible en TV
+    fadeMs: 1200,           // duración del crossfade entre fotos (ms)
+    openMs: 900,            // apertura/cierre de columnas (ms)
+    firstSlideDelayMs: 700, // la 1ª foto espera a que termine de abrir la columna
+    idleKenBurnsMs: 26000,  // vaivén lento de las portadas en la vista de 5 columnas
+    kenBurns: { min: 1.06, max: 1.16 },  // zoom suave (sólo transform: translate3d + scale)
+    autoplay: true
+  },
+
   meta: {
     kicker: "MILENIO TECH",
     title: "LO MEJOR DE MILENIO TECH 2026",
@@ -26,7 +37,7 @@ window.MILENIO_SPECIAL = {
         wash: "rgba(6, 40, 32, 0.42)"
       },
       cover: "assets/jensen-gtc-2026.webp",
-      coverPosition: "86% 10%",
+      coverPosition: "50% 12%",
       slides: [
         {
           src: "assets/jensen-gtc-2026.webp",
@@ -90,7 +101,7 @@ window.MILENIO_SPECIAL = {
         },
         {
           src: "assets/samsung-z8-lineup.webp",
-          position: "center 55%",
+          position: "center 50%",
           kicker: "SAMSUNG  ·  AGOSTO 2026",
           title: "Galaxy Z Fold 8, Ultra y Flip 8",
           fact: "El Fold más ligero de Samsung: 201 gramos."
@@ -142,8 +153,8 @@ window.MILENIO_SPECIAL = {
           fact: "Desde 449 dólares. Los Audio, desde 349, se ven normales."
         },
         {
-          src: "assets/jensen-gtc-2026.webp",
-          position: "center 70%",
+          src: "assets/jensen-vera-rubin-stage.webp",
+          position: "center 55%",
           kicker: "LA CRISIS DE LA MEMORIA",
           title: "RAMageddon",
           fact: "La IA se comió la RAM. En 2027 la oferta seguirá apretada."
@@ -164,7 +175,7 @@ window.MILENIO_SPECIAL = {
         wash: "rgba(28, 8, 32, 0.42)"
       },
       cover: "assets/oura-ring-5-lifestyle.webp",
-      coverPosition: "center 58%",
+      coverPosition: "56% 45%",
       slides: [
         {
           src: "assets/eightsleep-pod6-intro.webp",
@@ -175,7 +186,7 @@ window.MILENIO_SPECIAL = {
         },
         {
           src: "assets/oura-ring-5-lifestyle.webp",
-          position: "center 60%",
+          position: "56% 45%",
           kicker: "OURA  ·  JUNIO 2026",
           title: "Oura Ring 5",
           fact: "40% más chico. Desde 399 dólares. Hasta 9 días de batería."
@@ -213,8 +224,8 @@ window.MILENIO_SPECIAL = {
           fact: "3,790 MDD en su primer día. El mayor estreno de la historia."
         },
         {
-          src: "assets/gta-vi-trailer-2.webp",
-          position: "center 30%",
+          src: "assets/gta-vi-jason-lucia.webp",
+          position: "40% 35%",
           kicker: "PLAYSTATION 5",
           title: "39 millones en un fin de semana",
           fact: "En YouTube, el día uno superó 3,500 millones de vistas."
@@ -227,8 +238,8 @@ window.MILENIO_SPECIAL = {
           fact: "5.2 millones en 4 días. Un clásico de 1998, rehecho bien."
         },
         {
-          src: "assets/youtube-brandcast-2.webp",
-          position: "center center",
+          src: "assets/youtube-mexico.webp",
+          position: "center 45%",
           kicker: "YOUTUBE MÉXICO  ·  2026",
           title: "Lo que vimos en casa",
           fact: "Mundial, Fer Jalil, Penitencia y La Cotorrisa."

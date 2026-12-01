@@ -2,9 +2,12 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#050506">
+  <link rel="icon" href="data:,">
   <title>Lo mejor de Milenio Tech 2026</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
@@ -12,20 +15,32 @@
 <body>
   <div id="stage">
     <header id="header">
+      <div class="hdr-fx" aria-hidden="true">
+        <i class="fx-scan"></i>
+        <i class="fx-dot" style="--x:6%;--d:0s;--t:9s"></i>
+        <i class="fx-dot" style="--x:19%;--d:2.4s;--t:11s"></i>
+        <i class="fx-dot" style="--x:33%;--d:5.1s;--t:10s"></i>
+        <i class="fx-dot" style="--x:47%;--d:1.2s;--t:12s"></i>
+        <i class="fx-dot" style="--x:61%;--d:6.6s;--t:9.5s"></i>
+        <i class="fx-dot" style="--x:74%;--d:3.3s;--t:11.5s"></i>
+        <i class="fx-dot" style="--x:88%;--d:7.8s;--t:10.5s"></i>
+      </div>
       <div class="brand">
-        <span class="mark">MILENIO</span>
-        <h1 class="title">LO MEJOR DE <em>MILENIO TECH</em> 2026</h1>
+        <span class="mark"><b class="live"><i></i></b><span class="mark-text">MILENIO</span></span>
+        <h1 class="title" aria-label="Lo mejor de Milenio Tech 2026">
+          <span class="t-base" aria-hidden="true"><span class="w" style="--i:0">LO</span> <span class="w" style="--i:1">MEJOR</span> <span class="w" style="--i:2">DE</span> <em><span class="w" style="--i:3">MILENIO</span> <span class="w" style="--i:4">TECH</span></em> <span class="w" style="--i:5">2026</span></span>
+          <span class="t-glint" aria-hidden="true"><span class="t-win"><span class="t-in">LO MEJOR DE <em>MILENIO TECH</em> 2026</span></span></span>
+        </h1>
       </div>
       <div class="actions">
         <span id="hint">Toca una columna</span>
         <button id="btnBack" type="button">Volver</button>
         <button id="btnFull" type="button">Pantalla</button>
       </div>
-      <div class="rule" aria-hidden="true"></div>
+      <div class="rule" aria-hidden="true"><i class="rule-sweep"></i></div>
     </header>
 
     <div id="cols"></div>
-    <div id="grain" aria-hidden="true"></div>
   </div>
 
   <script src="js/data.js"></script>
