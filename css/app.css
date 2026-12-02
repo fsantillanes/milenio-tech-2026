@@ -23,7 +23,7 @@
   --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
   --header-h: 7.2vh;
 
-  /* geometría de columnas (deben coincidir con los grid-template-columns) */
+  /* geometría de columnas (app.js coloca las columnas con translate3d) */
   --closedw: 20vw;   /* 5 columnas iguales */
   --tabw: 5vw;       /* 1.05fr de 21fr */
   --pw: 80vw;        /* 16.8fr de 21fr: ancho de la columna abierta */
@@ -75,37 +75,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   pointer-events: none;
   background: linear-gradient(to bottom, rgba(5,5,6,0.80) 0%, rgba(5,5,6,0.34) 62%, transparent 100%);
 }
-.hdr-fx { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
-.fx-scan {
-  position: absolute;
-  top: 0; left: 0;
-  width: calc(100% + 480px);
-  height: 100%;
-  background: linear-gradient(90deg, rgba(255,255,255,0.05) 0, rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 48px 100%;
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 90%);
-          mask-image: linear-gradient(to bottom, #000, transparent 90%);
-  animation: scanMove 16s linear infinite;
-  will-change: transform;
-}
-@keyframes scanMove { from { transform: translate3d(0,0,0); } to { transform: translate3d(-480px,0,0); } }
-.fx-dot {
-  position: absolute;
-  left: var(--x);
-  bottom: 4px;
-  width: 3px; height: 3px;
-  border-radius: 50%;
-  background: var(--gold);
-  opacity: 0;
-  animation: dotFloat var(--t) linear var(--d) infinite;
-  will-change: transform, opacity;
-}
-@keyframes dotFloat {
-  0%   { transform: translate3d(0, 4px, 0) scale(0.6); opacity: 0; }
-  12%  { opacity: 0.85; }
-  80%  { opacity: 0.35; }
-  100% { transform: translate3d(22px, -64px, 0) scale(1.2); opacity: 0; }
-}
-
 #header .brand {
   position: relative;
   z-index: 1;
@@ -156,7 +125,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   white-space: nowrap;
 }
 #header .title em { font-style: normal; color: var(--gold); }
-.t-base { display: inline-block; }
+.t-base { display: inline-block; will-change: transform; }
 .t-base .w {
   display: inline-block;
   opacity: 0;
@@ -267,30 +236,34 @@ body.is-open #btnBack { opacity: 1; pointer-events: auto; transform: none; trans
 /* =============================================================================
    COLUMNAS
    ============================================================================= */
+/* v3: las columnas NO cambian de tamaño. Cada una mide siempre --pw (80vw) y
+   se coloca con transform: translate3d(--x). La siguiente columna (z-index mayor)
+   tapa la parte derecha de la anterior, así se ve el "acordeón" sin un solo
+   reflow: abrir/cerrar es 100% compositor (GPU). */
 #cols {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  position: relative;
   width: 100%;
   height: 100%;
-  transition: grid-template-columns var(--duration) var(--ease);
-}
-#cols[data-open="0"] { grid-template-columns: 16.8fr 1.05fr 1.05fr 1.05fr 1.05fr; }
-#cols[data-open="1"] { grid-template-columns: 1.05fr 16.8fr 1.05fr 1.05fr 1.05fr; }
-#cols[data-open="2"] { grid-template-columns: 1.05fr 1.05fr 16.8fr 1.05fr 1.05fr; }
-#cols[data-open="3"] { grid-template-columns: 1.05fr 1.05fr 1.05fr 16.8fr 1.05fr; }
-#cols[data-open="4"] { grid-template-columns: 1.05fr 1.05fr 1.05fr 1.05fr 16.8fr; }
-
-.col {
-  --wc: var(--closedw);     /* ancho actual de esta columna */
-  --fx: 0.5;                /* punto focal horizontal de la portada (0–1) */
-  position: relative;
   overflow: hidden;
-  isolation: isolate;
-  contain: layout paint;
-  min-width: 0;
+}
+.col {
+  --wc: var(--closedw);     /* ancho visible de esta columna */
+  --fx: 0.5;                /* punto focal horizontal de la portada (0–1) */
+  --x: 0vw;                 /* posición (la calcula app.js) */
+  position: absolute;
+  top: 0; left: 0;
+  width: var(--pw);
+  height: 100%;
+  overflow: hidden;
+  contain: strict;
   cursor: pointer;
   touch-action: none;
   background: #0a0a0c;
+  transform: translate3d(var(--x), 0, 0);
+  transition: transform var(--duration) var(--ease);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .col.is-tab { --wc: var(--tabw); }
 .col.is-active { --wc: var(--pw); }
@@ -300,7 +273,7 @@ body.is-open #btnBack { opacity: 1; pointer-events: auto; transform: none; trans
   left: 0; top: 0; bottom: 0;
   width: 1px;
   z-index: 7;
-  background: rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.10);
   pointer-events: none;
 }
 .col:first-child::after { display: none; }
@@ -346,29 +319,6 @@ body.is-open #btnBack { opacity: 1; pointer-events: auto; transform: none; trans
     linear-gradient(to top, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.20) 42%, rgba(0,0,0,0.30) 100%),
     linear-gradient(180deg, var(--wash, rgba(0,0,0,0.3)), transparent 55%);
 }
-/* destello lento (sólo transform + opacity, sin blend modes) */
-.col-sheen {
-  position: absolute;
-  top: -10%; bottom: -10%;
-  left: 0;
-  width: 60%;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 0%, var(--accent-2, rgba(255,255,255,0.4)) 50%, transparent 100%);
-  opacity: 0;
-  transform: translate3d(-120%, 0, 0) skewX(-14deg);
-  animation: sheen 11s linear infinite;
-  animation-delay: calc(var(--n, 0) * 1.7s + 3s);
-  will-change: transform, opacity;
-}
-@keyframes sheen {
-  0%   { transform: translate3d(-120%, 0, 0) skewX(-14deg); opacity: 0; }
-  8%   { opacity: 0.16; }
-  34%  { transform: translate3d(320%, 0, 0) skewX(-14deg); opacity: 0; }
-  100% { transform: translate3d(320%, 0, 0) skewX(-14deg); opacity: 0; }
-}
-.col.is-active .col-sheen, .col.is-tab .col-sheen { visibility: hidden; }
-
 .col-edge {
   position: absolute;
   left: 0; top: 0; bottom: 0;
@@ -389,28 +339,35 @@ body.is-open #btnBack { opacity: 1; pointer-events: auto; transform: none; trans
 body.is-ready .col { animation: colIn 1100ms var(--ease) both; animation-delay: calc(var(--n, 0) * 110ms + 150ms); }
 @keyframes colIn { from { opacity: 0; } to { opacity: 1; } }
 
-/* ---------- textos vista cerrada (ancho FIJO, no se re-maquetan) ---------- */
+/* ---------- textos vista cerrada (ancho FIJO, capa GPU permanente) ---------- */
 .col-copy {
   position: absolute;
   left: 0; bottom: 0;
   width: var(--closedw);
   z-index: 6;
-  padding: 0 8% calc(4.6vh + 4px);
+  padding: 0 1.6vw calc(4.6vh + 4px);   /* = 8% de 20vw (el % se mediría contra los 80vw de la capa) */
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   pointer-events: none;
   opacity: 0;
   transform: translate3d(0, 26px, 0);
+  will-change: transform, opacity;   /* evita promover/demover la capa → el texto no "parpadea" */
   transition: opacity 260ms ease, transform 420ms var(--ease);
 }
 body.is-ready:not(.is-open) .col-copy {
   opacity: 1;
-  transform: none;
+  transform: translate3d(0, 0, 0);
   transition: opacity 900ms ease calc(var(--n, 0) * 110ms + 500ms), transform 1000ms var(--ease) calc(var(--n, 0) * 110ms + 500ms);
 }
 body.has-opened.is-ready:not(.is-open) .col-copy {
-  transition-delay: calc(var(--n, 0) * 60ms + 350ms);
+  transition-delay: calc(var(--n, 0) * 60ms + 300ms);
+}
+/* la columna que se abre: su título se desvanece suave mientras entra el lower-third */
+body.is-open .col.is-active .col-copy {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  transition: opacity 560ms cubic-bezier(.45,0,.55,1), transform 620ms var(--ease);
 }
 
 .col-num {
@@ -455,6 +412,7 @@ body.has-opened.is-ready:not(.is-open) .col-copy {
   pointer-events: none;
   opacity: 0;
   transform: translate3d(0, 20px, 0);
+  will-change: transform, opacity;
   transition: opacity 200ms ease, transform 300ms var(--ease);
 }
 .col.is-tab .col-tab {
@@ -487,10 +445,10 @@ body.has-opened.is-ready:not(.is-open) .col-copy {
   width: var(--pw);
   z-index: 9;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms ease;
+  visibility: hidden;
+  transition: visibility 0s linear 500ms;   /* se oculta DESPUÉS de que sus textos se desvanecen */
 }
-.col.is-active .expand-ui { opacity: 1; pointer-events: auto; transition: opacity 500ms ease 380ms; }
+.col.is-active .expand-ui { visibility: visible; pointer-events: auto; transition: visibility 0s; }
 
 .hit { position: absolute; top: 18%; bottom: 18%; width: 16%; z-index: 9; }
 .hit-prev { left: 0; cursor: w-resize; }
@@ -510,31 +468,37 @@ body.has-opened.is-ready:not(.is-open) .col-copy {
   pointer-events: none;
 }
 .lower-main { display: grid; min-width: 0; pointer-events: none; }
+/* Lower-third: cada diapositiva tiene su propio bloque (doble buffer). Nunca se
+   reescribe texto visible ni se reinician keyframes: sólo se cambia la clase
+   .is-on y CSS hace un crossfade con traslape (no hay instante en blanco). */
 .cap {
   grid-area: 1 / 1;
   align-self: end;
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, 22px, 0);
-  transition: opacity 420ms ease, transform 520ms var(--ease), visibility 0s linear 420ms;
+  transform: translate3d(0, 8px, 0);
+  will-change: transform, opacity;
+  transition: opacity 600ms cubic-bezier(.45,0,.55,1), transform 650ms var(--ease), visibility 0s linear 620ms;
 }
+.cap.is-out { transform: translate3d(0, -8px, 0); }
 .cap.is-on {
   opacity: 1;
   visibility: visible;
-  transform: none;
-  transition: opacity 800ms ease 450ms, transform 900ms var(--ease) 450ms, visibility 0s;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 600ms cubic-bezier(.45,0,.55,1) 60ms, transform 700ms var(--ease) 60ms, visibility 0s;
 }
-.cap::before {            /* línea de acento que se dibuja en cada slide */
+.col.is-entering .cap.is-on { transition-delay: 160ms, 160ms, 0s; }
+.cap::before {            /* línea de acento */
   content: "";
   display: block;
   width: 4.4vw; height: 4px;
   margin-bottom: 1.3vh;
   background: var(--accent, var(--gold));
-  transform: scaleX(0);
+  transform: scaleX(0.35);
   transform-origin: left center;
-  transition: transform 300ms ease;
+  transition: transform 400ms ease;
 }
-.cap.is-on::before { transform: scaleX(1); transition: transform 900ms var(--ease) 650ms; }
+.cap.is-on::before { transform: scaleX(1); transition: transform 900ms var(--ease) 350ms; }
 .lower-kicker {
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 600;
@@ -570,6 +534,15 @@ body.has-opened.is-ready:not(.is-open) .col-copy {
   gap: 1.2vh;
   pointer-events: auto;
   padding-bottom: 0.4vh;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  will-change: transform, opacity;
+  transition: opacity 250ms ease, transform 300ms var(--ease);
+}
+.col.is-active .lower-controls {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 500ms ease 420ms, transform 600ms var(--ease) 420ms;
 }
 .pips { display: flex; gap: 0.5vw; width: 13vw; min-width: 160px; }
 .pip {
@@ -625,6 +598,6 @@ body.is-open #hint, #hint.is-gone { opacity: 0; }
 
 /* accesibilidad: sin movimiento decorativo */
 @media (prefers-reduced-motion: reduce) {
-  .fx-scan, .fx-dot, .live::before, .live i, .t-win, .t-in, .rule-sweep, .col-sheen { animation: none !important; }
+  .live::before, .live i, .t-win, .t-in, .rule-sweep { animation: none !important; }
   .t-glint { display: none; }
 }

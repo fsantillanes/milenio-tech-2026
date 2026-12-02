@@ -32,12 +32,15 @@ Todo el tiempo y la intensidad del movimiento se ajustan arriba de `js/data.js`,
 
 ## Reglas anti-flicker (iPad/Safari, TV)
 
-- Sólo cambia de layout el ancho de las 5 columnas; fotos, textos y lower-third tienen tamaño fijo y se recortan.
+- **v3:** cero layout al abrir/cerrar. Cada columna es una capa fija de 80vw colocada con `translate3d` (cerrado: 0/20/40/60/80vw; abierta: pestañas de 5vw). La de mayor z-index tapa a la anterior, así que abrir es 100% GPU.
+- Textos con `will-change` permanente (Safari no promueve/demueve la capa → el título no parpadea).
+- Lower-third con crossfade real: el texto saliente y el entrante se cruzan (`opacity` + `translate3d` 8px); al abrir, el título de la columna se desvanece mientras entra el texto de la diapositiva 1.
+- En memoria de GPU sólo las 5 portadas + la diapositiva actual y la siguiente; las demás quedan `visibility:hidden` y sin `src`.
 - Todo lo animado es `transform`/`opacity` (Ken Burns, crossfade, barra de progreso, encabezado).
 - Sin `backdrop-filter`, `mix-blend-mode` ni `filter` sobre capas animadas.
 - `<img>` fijos con pre-decodificación (`img.decode()`) antes del crossfade; nunca se cambia el `src` en vivo.
 
 ## Herramientas
 
-- `python3 tools/build_images.py` — regenera `assets/*.webp` en alta resolución (hasta 2400 px) desde `assets/src*`.
-- `python3 tools/build_standalone.py` — genera `Milenio_Tech_2026_Interactivo.html` (un solo archivo, todo embebido, funciona sin internet).
+- `python3 tools/build_images.py` — regenera `assets/*.webp` en alta resolución (hasta 1920 px) desde `assets/src*`.
+- `python3 tools/build_standalone.py` — genera `Milenio_Tech_2026_Interactivo_v3.html` (un solo archivo, todo embebido, funciona sin internet).

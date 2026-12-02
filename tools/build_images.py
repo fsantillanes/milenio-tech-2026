@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera assets/*.webp en alta resolución (hasta 2400 px de lado largo) desde las
+"""Genera assets/*.webp en alta resolución (hasta 1920 px de lado largo) desde las
 fuentes oficiales. Las fuentes originales viven en assets/src y assets/src2
 (ignoradas por git). Uso: python3 tools/build_images.py"""
 from PIL import Image
@@ -10,7 +10,7 @@ A = ROOT / "assets"
 S1, S2 = A / "src", A / "src2"
 BG = (8, 7, 12)
 
-def export(src, name, max_edge=2400, q=88, flatten=False):
+def export(src, name, max_edge=1920, q=88, flatten=False):
     im = Image.open(src)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA")

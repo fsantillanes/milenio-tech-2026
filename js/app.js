@@ -56,6 +56,31 @@
   const cols = DATA.columns.map((col, index) => buildColumn(col, index));
   cols.forEach((c) => colsEl.appendChild(c.el));
 
+  /* v3: posición de cada columna (vw). Cerrado: 0,20,40,60,80. Abierta i:
+     pestañas de 5vw a la izquierda, la abierta mide 80vw, pestañas a la derecha.
+     Sólo cambia translate3d → cero layout durante la animación. */
+  const N = cols.length, TAB = 5, OPEN = 100 - TAB * (N - 1), CLOSED = 100 / N;
+  function layout() {
+    cols.forEach((c, k) => {
+      const x = openIndex < 0 ? k * CLOSED : (k <= openIndex ? k * TAB : k * TAB + (OPEN - TAB));
+      c.el.style.setProperty("--x", x + "vw");
+    });
+  }
+  layout();
+  docEl.style.setProperty("--pw", OPEN + "vw");
+  docEl.style.setProperty("--tabw", TAB + "vw");
+  docEl.style.setProperty("--closedw", CLOSED + "vw");
+  let movingTimer = null;
+  function markMoving(c) {
+    document.body.classList.add("is-moving");
+    if (c) c.el.classList.add("is-entering");
+    clearTimeout(movingTimer);
+    movingTimer = setTimeout(() => {
+      document.body.classList.remove("is-moving");
+      cols.forEach((x) => x.el.classList.remove("is-entering"));
+    }, CFG.openMs + 100);
+  }
+
   function focusX(pos) {
     const m = /^\s*(-?\d+(?:\.\d+)?)%/.exec(pos || "");
     if (m) return Math.max(0, Math.min(1, parseFloat(m[1]) / 100));
@@ -84,6 +109,7 @@
     el.style.setProperty("--accent-2", col.theme.accent2);
     el.style.setProperty("--wash", col.theme.wash);
     el.style.setProperty("--fx", String(focusX(col.coverPosition)));
+    el.style.zIndex = String(index + 1);
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", col.title);
 
@@ -99,7 +125,6 @@
     media.append(cover.el, ...slideLayers.filter((l) => l !== cover).map((l) => l.el));
 
     const grade = div("col-grade");
-    const sheen = div("col-sheen");
     const edge = div("col-edge");
 
     const copy = div("col-copy");
@@ -135,7 +160,7 @@
         </div>
       </div>`;
 
-    el.append(media, grade, sheen, edge, copy, tab, ui);
+    el.append(media, grade, edge, copy, tab, ui);
 
     const c = {
       el, col, index, media,
@@ -288,7 +313,12 @@
     cols.forEach((c, i) => {
       c.el.classList.toggle("is-active", i === index);
       c.el.classList.toggle("is-tab", i !== index);
+      // las pestañas (5vw) no necesitan Ken Burns: se pausa (sin salto al reanudar)
+      if (i !== index && c.cur && c.cur.kb) c.cur.kb.pause();
+      if (i === index && c.cur && c.cur.kb) c.cur.kb.play();
     });
+    layout();
+    markMoving(cols[index]);
     hideHint();
     go(0, true);
   }
@@ -296,6 +326,7 @@
   function settle(c) {          // la columna deja de estar activa → vuelve a su portada
     stopClock(c);
     resetPips(c);
+    c.nextLayer = null;
     showLayer(c, c.layers.cover, { fade: 700, idle: true });
   }
 
@@ -308,7 +339,12 @@
     paused = false;
     document.body.classList.remove("is-open", "is-paused");
     delete colsEl.dataset.open;
-    cols.forEach((x) => x.el.classList.remove("is-active", "is-tab"));
+    cols.forEach((x) => {
+      x.el.classList.remove("is-active", "is-tab");
+      if (x !== c && x.cur && x.cur.kb && !paused) x.cur.kb.play();
+    });
+    layout();
+    markMoving(null);
     c.btnPlay.textContent = "Pausa";
   }
 
@@ -318,7 +354,12 @@
     const slides = c.col.slides || [];
     if (!slides.length) return;
     slideIndex = (n + slides.length) % slides.length;
-    c.caps.forEach((el, i) => el.classList.toggle("is-on", i === slideIndex));
+    c.caps.forEach((el, i) => {
+      const on = i === slideIndex;
+      if (!on && el.classList.contains("is-on")) el.classList.add("is-out");   // sale hacia arriba
+      if (on) el.classList.remove("is-out");
+      el.classList.toggle("is-on", on);
+    });
     c.pips.forEach((p, i) => {
       p.classList.toggle("is-done", i < slideIndex);
       p.classList.toggle("is-active", i === slideIndex);
@@ -333,7 +374,7 @@
 
   function resetPips(c) {
     c.pips.forEach((p) => p.classList.remove("is-done", "is-active"));
-    c.caps.forEach((el) => el.classList.remove("is-on"));
+    c.caps.forEach((el) => { if (el.classList.contains("is-on")) el.classList.add("is-out"); el.classList.remove("is-on"); });
   }
 
   function next() { if (openIndex >= 0) go(slideIndex + 1); }
