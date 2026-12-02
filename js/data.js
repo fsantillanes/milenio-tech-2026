@@ -93,8 +93,9 @@ window.MILENIO_SPECIAL = {
           fact: "El primer iPhone plegable · desde 47,999 pesos."
         },
         {
-          src: "assets/iphone-duo-landscape.webp",
-          position: "center center",
+          fx: "unfold", fadeMs: 800,                       /* escena especial: el iPhone Duo se abre en pantalla */
+          srcL: "assets/iphone-duo-open-l.webp",
+          srcR: "assets/iphone-duo-open-r.webp",
           kicker: "APPLE  ·  7.6 PULGADAS",
           title: "La pantalla más grande en un iPhone",
           fact: "Se abre como un libro. Formato pasaporte, cerrado."

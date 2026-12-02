@@ -99,6 +99,78 @@
     return { el, src, index, keep: !!keep, promise: null, kb: null, op: null, visible: false, z: 0 };
   }
 
+  /* ---------- escena especial «unfold»: un gran iPhone Duo que se abre ----------
+     Dos hojas (izquierda/derecha) con bisagra central, en perspectiva 3D.
+     Todo es transform/opacity (WAAPI) y el nodo se crea una sola vez. */
+  function makeUnfoldLayer(slide, index) {
+    const el = document.createElement("div");
+    el.className = "shot shot-fx";
+    el.innerHTML = `
+      <div class="duo-bg"></div>
+      <div class="duo"><div class="duo-rig">
+        <div class="duo-leaf duo-l"><div class="duo-screen"><img alt="" draggable="false"></div><i class="duo-shade"></i><div class="duo-gbox"><i class="duo-glint"></i></div></div>
+        <div class="duo-leaf duo-r"><div class="duo-screen"><img alt="" draggable="false"></div><i class="duo-shade"></i><div class="duo-gbox"><i class="duo-glint"></i></div></div>
+        <i class="duo-hinge"></i><i class="duo-beam"></i><i class="duo-flare"></i>
+      </div></div>`;
+    const q = (s) => el.querySelector(s);
+    return {
+      el, src: null, index, keep: false, promise: null, kb: null, op: null, visible: false, z: 0,
+      fx: "unfold", srcs: [slide.srcL, slide.srcR],
+      imgs: [q(".duo-l img"), q(".duo-r img")],
+      parts: {
+        duo: q(".duo"), rig: q(".duo-rig"), l: q(".duo-l"), r: q(".duo-r"),
+        shL: q(".duo-l .duo-shade"), shR: q(".duo-r .duo-shade"),
+        hinge: q(".duo-hinge"), beam: q(".duo-beam"), flare: q(".duo-flare"),
+        gL: q(".duo-l .duo-glint"), gR: q(".duo-r .duo-glint")
+      }
+    };
+  }
+
+  /* Línea de tiempo (ms desde que la escena empieza a aparecer):
+       0–2600  el aparato crece 0.80→1 · 350–2450 las hojas giran de ±82° a 0 (con rebote suave)
+       300–2500  destello central + haz de luz · 1900–3150  brillo que cruza las pantallas
+     Después queda abierto con una respiración lenta hasta que termina la diapositiva. */
+  function startUnfold(layer) {
+    if (layer.kb) { layer.kb.cancel(); layer.kb = null; }
+    layer.el.classList.add("is-live");
+    if (REDUCED) return;
+    const P = layer.parts, anims = [];
+    const A = (node, frames, opts) => { const a = node.animate(frames, Object.assign({ fill: "both", easing: "linear" }, opts)); anims.push(a); return a; };
+    const EASE_OUT = "cubic-bezier(0.16, 0.84, 0.3, 1)";
+    A(P.rig, [{ transform: "translate3d(0,0,0) scale(0.8)" }, { transform: "translate3d(0,0,0) scale(1)" }], { duration: 2600, easing: EASE_OUT });
+    const leaf = (deg) => [
+      { transform: `rotateY(${deg}deg)`, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" },
+      { transform: `rotateY(${-deg * 0.027}deg)`, offset: 0.82, easing: "ease-in-out" },
+      { transform: "rotateY(0deg)" }
+    ];
+    A(P.l, leaf(82), { duration: 2100, delay: 350 });
+    A(P.r, leaf(-82), { duration: 2100, delay: 350 });
+    const shade = [{ opacity: 0.8 }, { opacity: 0.05, offset: 0.8 }, { opacity: 0 }];
+    A(P.shL, shade, { duration: 2100, delay: 350 });
+    A(P.shR, shade, { duration: 2100, delay: 350 });
+    A(P.hinge, [{ opacity: 1 }, { opacity: 0.5 }], { duration: 1800, delay: 700 });
+    A(P.flare, [
+      { opacity: 0, transform: "translate3d(0,0,0) scale(0.25)" },
+      { opacity: 0.95, transform: "translate3d(0,0,0) scale(0.9)", offset: 0.34 },
+      { opacity: 0, transform: "translate3d(0,0,0) scale(1.7)" }
+    ], { duration: 2200, delay: 300 });
+    A(P.beam, [
+      { opacity: 0, transform: "translate3d(0,0,0) scale(1, 0.25)" },
+      { opacity: 1, transform: "translate3d(0,0,0) scale(1, 0.95)", offset: 0.25 },
+      { opacity: 0, transform: "translate3d(0,0,0) scale(1, 1.1)" }
+    ], { duration: 1900, delay: 300 });
+    const glint = [{ transform: "translate3d(-130%,0,0) skewX(-18deg)" }, { transform: "translate3d(330%,0,0) skewX(-18deg)" }];
+    A(P.gL, glint, { duration: 1300, delay: 1900, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+    A(P.gR, glint, { duration: 1300, delay: 2250, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+    A(P.duo, [{ transform: "translate3d(0,0,0) scale(1)" }, { transform: "translate3d(0,0,0) scale(1.035)" }],
+      { duration: CFG.slideMs + CFG.fadeMs * 1.4 + 2000, easing: "ease-in-out" });
+    layer.kb = {
+      pause() { anims.forEach((a) => a.pause()); },
+      play() { anims.forEach((a) => a.play()); },
+      cancel() { anims.forEach((a) => a.cancel()); }
+    };
+  }
+
   function buildColumn(col, index) {
     const el = document.createElement("article");
     el.className = "col";
@@ -120,11 +192,13 @@
     // así al abrir la columna no hay "fantasma" de dos copias fundiéndose.
     const slideLayers = (col.slides || []).map((s, i) => {
       if (i === 0 && s.src === col.cover) { cover.shared = true; return cover; }
+      if (s.fx === "unfold") return makeUnfoldLayer(s, i + 1);
       return makeLayer(s.src, s.position, i + 1, false);
     });
     media.append(cover.el, ...slideLayers.filter((l) => l !== cover).map((l) => l.el));
 
     const grade = div("col-grade");
+    const gradeFx = div("col-grade-fx");     // sólo oscurece abajo (para escenas «unfold»)
     const edge = div("col-edge");
 
     const copy = div("col-copy");
@@ -160,7 +234,7 @@
         </div>
       </div>`;
 
-    el.append(media, grade, edge, copy, tab, ui);
+    el.append(media, grade, gradeFx, edge, copy, tab, ui);
 
     const c = {
       el, col, index, media,
@@ -210,6 +284,12 @@
 
   /* ---------- capas de foto ---------- */
   function ensure(layer) {
+    if (layer.fx && !layer.promise) {
+      layer.promise = Promise.all(layer.imgs.map((im, i) => {
+        im.src = layer.srcs[i];
+        return typeof im.decode === "function" ? im.decode().catch(() => {}) : Promise.resolve();
+      }));
+    }
     if (!layer.promise) {
       layer.el.src = layer.src;
       layer.promise = (typeof layer.el.decode === "function"
@@ -221,6 +301,7 @@
   }
 
   function startKB(layer, idle) {
+    if (layer.fx) return startUnfold(layer);
     if (layer.kb) { layer.kb.cancel(); layer.kb = null; }
     layer.el.classList.add("is-live");
     if (REDUCED) return;
@@ -248,7 +329,8 @@
     layer.el.classList.remove("is-live");
     // libera la decodificación de fotos que no se van a usar pronto (memoria en iPad)
     if (!layer.keep && layer !== c.nextLayer && layer !== c.cur) {
-      layer.el.removeAttribute("src");
+      if (layer.fx) layer.imgs.forEach((im) => im.removeAttribute("src"));
+      else layer.el.removeAttribute("src");
       layer.promise = null;
     }
   }
@@ -327,6 +409,7 @@
     stopClock(c);
     resetPips(c);
     c.nextLayer = null;
+    c.el.classList.remove("is-fx");
     showLayer(c, c.layers.cover, { fade: 700, idle: true });
   }
 
@@ -364,9 +447,10 @@
       p.classList.toggle("is-done", i < slideIndex);
       p.classList.toggle("is-active", i === slideIndex);
     });
+    c.el.classList.toggle("is-fx", !!slides[slideIndex].fx);
     const layer = c.layers.slides[slideIndex];
     c.nextLayer = c.layers.slides[(slideIndex + 1) % slides.length];
-    showLayer(c, layer, { fade: first ? Math.min(CFG.fadeMs, 1000) : CFG.fadeMs });
+    showLayer(c, layer, { fade: first ? Math.min(CFG.fadeMs, 1000) : (slides[slideIndex].fadeMs || CFG.fadeMs) });
     startClock(c, first ? CFG.firstSlideDelayMs : 0);
     ensure(c.nextLayer);                 // pre-decodifica la siguiente
     c.btnPlay.textContent = paused ? "Play" : "Pausa";
@@ -448,7 +532,7 @@
       // calienta el caché de las demás fotos sin decodificarlas (evita picos de memoria)
       let i = 0;
       const warm = [];
-      DATA.columns.forEach((col) => (col.slides || []).forEach((s) => { if (!/^data:/.test(s.src)) warm.push(s.src); }));
+      DATA.columns.forEach((col) => (col.slides || []).forEach((s) => { [s.src, s.srcL, s.srcR].forEach((u) => { if (u && !/^data:/.test(u)) warm.push(u); }); }));
       (function step() {
         if (i >= warm.length) return;
         const im = new Image(); im.decoding = "async"; im.src = warm[i++];

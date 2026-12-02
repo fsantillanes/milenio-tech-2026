@@ -40,7 +40,13 @@ Todo el tiempo y la intensidad del movimiento se ajustan arriba de `js/data.js`,
 - Sin `backdrop-filter`, `mix-blend-mode` ni `filter` sobre capas animadas.
 - `<img>` fijos con pre-decodificación (`img.decode()`) antes del crossfade; nunca se cambia el `src` en vivo.
 
+## Diapositiva «unfold» (iPhone Duo abriéndose)
+
+- Columna 02 PLEGABLES, diapositiva 2 (`fx: "unfold"` en `js/data.js`). Tras el iPhone Duo cerrado, dos hojas con bisagra central giran en 3D (`perspective` + `rotateY` ±82° → 0) hasta mostrar el aparato abierto con bisel fino, destello de luz central, haz en la bisagra y un brillo que cruza las pantallas.
+- Sólo `transform`/`opacity` (WAAPI), nodos creados una sola vez; el brillo usa recorte rectangular (un recorte con `border-radius` animado era lo más costoso). Funciona igual en autoplay, swipe y botones, adelante o atrás (la escena se reinicia al volver a entrar).
+- Las dos pantallas salen de `tools/build_duo_crops.py` (recorte de `assets/src/iphone-duo-landscape.jpg`).
+
 ## Herramientas
 
 - `python3 tools/build_images.py` — regenera `assets/*.webp` en alta resolución (hasta 1920 px) desde `assets/src*`.
-- `python3 tools/build_standalone.py` — genera `Milenio_Tech_2026_Interactivo_v3.html` (un solo archivo, todo embebido, funciona sin internet).
+- `python3 tools/build_standalone.py` — genera `Milenio_Tech_2026_Interactivo_v4.html` (un solo archivo, todo embebido, funciona sin internet).

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Genera Milenio_Tech_2026_Interactivo.html: UN solo archivo 100% autocontenido
+"""Genera Milenio_Tech_2026_Interactivo_v<VER>.html: UN solo archivo 100% autocontenido
 (CSS, fuentes woff2, fotos webp y JS embebidos en base64 / inline).
 Funciona offline abriéndolo directo en el navegador. Uso: python3 tools/build_standalone.py"""
 import base64, re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "Milenio_Tech_2026_Interactivo_v3.html"
+VER = "4"
+OUT = ROOT / f"Milenio_Tech_2026_Interactivo_v{VER}.html"
 b64 = lambda p: base64.b64encode(p.read_bytes()).decode()
 
 fonts = (ROOT / "css/fonts.css").read_text()
@@ -20,10 +21,10 @@ for rel in used:
 app = (ROOT / "js/app.js").read_text()
 
 html = (ROOT / "index.html").read_text()
-html = html.replace('<link rel="stylesheet" href="css/fonts.css?v=3">', f"<style>\n{fonts}\n</style>")
-html = html.replace('<link rel="stylesheet" href="css/app.css?v=3">', f"<style>\n{css}\n</style>")
-html = html.replace('<script src="js/data.js?v=3"></script>', f"<script>\n{data}\n</script>")
-html = html.replace('<script src="js/app.js?v=3"></script>', f"<script>\n{app}\n</script>")
+html = html.replace(f'<link rel="stylesheet" href="css/fonts.css?v={VER}">', f"<style>\n{fonts}\n</style>")
+html = html.replace(f'<link rel="stylesheet" href="css/app.css?v={VER}">', f"<style>\n{css}\n</style>")
+html = html.replace(f'<script src="js/data.js?v={VER}"></script>', f"<script>\n{data}\n</script>")
+html = html.replace(f'<script src="js/app.js?v={VER}"></script>', f"<script>\n{app}\n</script>")
 OUT.write_text(html)
 left = re.findall(r'(?:href|src)\s*=\s*"(?!data:|#)([^"]+)"', html)
 print(f"{OUT.name}: {OUT.stat().st_size:,} bytes ({OUT.stat().st_size/1048576:.2f} MB), {len(used)} imágenes, refs relativas restantes: {left}")
